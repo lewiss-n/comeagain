@@ -1,0 +1,35 @@
+services:
+  web:
+    build: .
+    image: come-again:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+      PORT: "3000"
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - store-data:/app/data
+
+  # Optional HTTPS front door. Start with: docker compose --profile https up -d
+  # Needs DOMAIN in .env and ports 80/443 pointing at this server.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [web]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  store-data:
+  caddy-data:
+  caddy-config:
